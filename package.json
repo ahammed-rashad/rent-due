@@ -1,0 +1,20 @@
+{
+  "name": "rent-due",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An AI agent on a Fly.io Sprite that must earn credits by finishing tasks or it dies.",
+  "scripts": {
+    "landlord": "node landlord/server.js",
+    "agent": "node agent/server.js",
+    "local": "bash scripts/local.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "playwright": "^1.65.1",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rent Due</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f7f7;
+    --paper: #ffffff;
+    --ink: #0a0a0a;
+    --ink-2: #5e5e5e;
+    --ink-3: #8f8f8f;
+    --line: rgb(10 10 10 / 0.2);
+    --line-soft: rgb(10 10 10 / 0.1);
+    --grid-dot: rgb(10 10 10 / 0.16);
+    --code: #f0f0f0;
+    --accent: #0e8a4f;
+    --accent-ink: #ffffff;
+    --red: #e5342a;
+    --invert-bg: #0a0a0a;
+    --invert-ink: #ffffff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0b0b;
+      --paper: #111111;
+      --ink: #f2f2f2;
+      --ink-2: #a3a3a3;
+      --ink-3: #6f6f6f;
+      --line: rgb(255 255 255 / 0.2);
+      --line-soft: rgb(255 255 255 / 0.1);
+      --grid-dot: rgb(255 255 255 / 0.14);
+      --code: #1a1a1a;
+      --accent: #2fc277;
+      --accent-ink: #04130b;
+      --red: #ff5a4f;
+      --invert-bg: #f2f2f2;
+      --invert-ink: #0a0a0a;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; border-radius: 0; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 400 15px/1.5 "Geist", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; }
+  .cap { font: 500 11px/1 "Geist Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: square; stroke-linejoin: miter; }
+  .gridpaper {
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.2px);
+    background-size: 14px 14px;
+    background-position: 7px 7px;
+  }
+
+  /* ---------- nav ---------- */
+  .nav { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line-soft); }
+  .nav .in { max-width: 1240px; margin: 0 auto; height: 56px; padding: 0 20px; display: flex; align-items: center; gap: 14px; }
+  .logo-mark { width: 26px; height: 26px; color: var(--ink); flex: none; }
+  .wordmark { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 18px; letter-spacing: -0.04em; }
+  .wordmark .stamp { font: 600 10px/1 "Geist Mono", monospace; letter-spacing: .16em; color: var(--red);
+    border: 1.5px solid currentColor; padding: 4px 5px 3px 6px; transform: rotate(-7deg); display: inline-block; }
+  .nav .links { display: flex; gap: 18px; font-size: 14px; color: var(--ink-2); }
+  .spacer { flex: 1; }
+  .status { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: var(--invert-bg); color: var(--invert-ink);
+    font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .status .sq { width: 8px; height: 8px; background: currentColor; }
+  .status.awake { background: var(--accent); color: var(--accent-ink); }
+  .status.awake .sq { animation: blink 1s steps(2, start) infinite; }
+  .status.dead { background: var(--red); color: #fff; }
+  @keyframes blink { to { visibility: hidden; } }
+  @media (max-width: 640px) { .nav .links { display: none; } }
+
+  .page { max-width: 1240px; margin: 0 auto; padding: 0 20px 96px; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 56px 0 40px; }
+  .hero h1 { margin: 0; font-weight: 450; font-size: clamp(40px, 6.2vw, 76px); line-height: 1.04; letter-spacing: -0.045em; max-width: 15ch; }
+  .hero h1 .accent { color: var(--accent); }
+
+  /* ---------- vitals row ---------- */
+  .row { display: grid; grid-template-columns: 1.1fr 1.9fr; border: 1px solid var(--line); background: var(--paper); }
+  .cell { padding: 20px; min-width: 0; }
+  .cell + .cell { border-left: 1px solid var(--line); }
+  .balance { font-weight: 450; font-size: clamp(64px, 9vw, 112px); line-height: .95; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; margin-top: 14px; }
+  .balance.low { color: var(--red); }
+  .balance-sub { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+  .meters { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin: 20px -20px -20px; }
+  .meter { padding: 12px 20px; }
+  .meter + .meter { border-left: 1px solid var(--line); }
+  .meter b { display: block; font: 450 22px/1.2 "Geist", sans-serif; letter-spacing: -0.03em; margin-top: 6px; }
+  .chartcell { position: relative; min-height: 260px; display: flex; flex-direction: column; }
+  .chartcell .cap { position: relative; z-index: 1; }
+  .chart { flex: 1; margin: 12px -20px -20px; position: relative; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .chart .none { position: absolute; inset: 0; display: grid; place-items: center; }
+  @media (max-width: 820px) {
+    .row { grid-template-columns: 1fr; }
+    .cell + .cell { border-left: 0; border-top: 1px solid var(--line); }
+    .chartcell { min-height: 180px; }
+  }
+
+  /* ---------- numbered sections ---------- */
+  .section { display: grid; grid-template-columns: 56px 1fr; margin-top: 56px; }
+  .num { font: 500 13px/1 "Geist Mono", monospace; color: var(--accent); margin-top: 16px; letter-spacing: .04em; }
+  .section h2 { margin: 0 0 18px; font-weight: 450; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.04em; line-height: 1.1; }
+  .section h2 .muted { color: var(--ink-3); }
+  .sbody { min-width: 0; }
+  @media (max-width: 640px) { .section { grid-template-columns: 1fr; } .num { margin: 0 0 12px; } }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 32px; }
+  @media (max-width: 960px) { .two { grid-template-columns: 1fr; } }
+
+  /* ---------- composer ---------- */
+  .composer { background: var(--invert-bg); color: var(--invert-ink); }
+  .composer input[name=title] { display: block; width: 100%; background: transparent; border: 0; outline: 0; color: inherit;
+    font: 450 clamp(20px, 2.4vw, 26px)/1.3 "Geist", sans-serif; letter-spacing: -0.025em; padding: 26px 24px 6px; }
+  .composer textarea { display: block; width: 100%; background: transparent; border: 0; outline: 0; color: inherit; opacity: .6; resize: none;
+    font: 400 15px/1.5 "Geist", sans-serif; padding: 4px 24px 20px; min-height: 52px; }
+  .composer ::placeholder { color: inherit; opacity: .45; }
+  .composer .bar { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 24px; border-top: 1px solid rgb(127 127 127 / .3); }
+  .composer .bar .cap { color: inherit; opacity: .55; }
+  .reward { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid rgb(127 127 127 / .45); font: 500 13px "Geist Mono", monospace; }
+  .reward input { width: 34px; background: transparent; border: 0; outline: 0; color: inherit; font: inherit; text-align: right; padding: 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 18px; border: 0; cursor: pointer;
+    font: 500 12px "Geist Mono", monospace; letter-spacing: .12em; text-transform: uppercase; background: var(--accent); color: var(--accent-ink); }
+  .btn:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn.dark { background: var(--invert-bg); color: var(--invert-ink); }
+  .hint { margin-top: 10px; font-size: 13px; color: var(--ink-2); min-height: 20px; }
+  .hint.err { color: var(--red); }
+  @media (max-width: 520px) { .composer .bar .cap { display: none; } }
+  .attach { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px dashed rgb(127 127 127 / .5);
+    cursor: pointer; font: 500 12px "Geist Mono", monospace; opacity: .8; max-width: 260px; min-width: 0; }
+  .attach span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attach:hover { opacity: 1; }
+  .unattach { background: transparent; border: 0; color: inherit; opacity: .6; cursor: pointer; height: 36px; padding: 0 4px; }
+
+  /* checklists */
+  ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  ul.checks li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; font-size: 13.5px; line-height: 1.45; }
+  ul.checks .ck { width: 16px; height: 16px; border: 1px solid var(--line); display: grid; place-items: center; margin-top: 1px; }
+  ul.checks li.pass .ck { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  ul.checks li.fail .ck { border-color: var(--red); color: var(--red); }
+  ul.checks .ck svg.i { width: 11px; height: 11px; stroke-width: 2.5; }
+  ul.checks b { font-weight: 500; }
+  .muted { color: var(--ink-2); }
+  .score { font: 500 12px "Geist Mono", monospace; color: var(--ink-3); margin-left: auto; }
+  .score + .verdict { margin-left: 0; }
+  img.ref { max-width: 100%; max-height: 240px; display: block; border: 1px solid var(--line); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr 96px; gap: 12px; align-items: start; }
+  .compare figure { margin: 0; min-width: 0; }
+  .compare img.ref { width: 100%; height: 200px; object-fit: cover; object-position: top; background: #fff; }
+  .compare:not(:has(figure:nth-child(3))) { grid-template-columns: 1fr 1fr; }
+  .compare:has(figure:only-child) { grid-template-columns: minmax(0, 360px); }
+  @media (max-width: 640px) { .compare { grid-template-columns: 1fr 1fr; } .compare figure.phone { grid-column: span 1; } }
+  details.mini { margin-top: 8px; }
+  details.mini > summary { cursor: pointer; list-style: none; }
+  details.mini > summary::-webkit-details-marker { display: none; }
+  details.mini[open] > summary { margin-bottom: 8px; }
+  .ev.mark.lesson { background: transparent; }
+  .ev.mark.lesson .c { font: 400 15px/1.45 "Geist", sans-serif; letter-spacing: 0; text-transform: none; color: var(--ink);
+    border-left: 2px solid var(--accent); padding-left: 12px; }
+  .ev.mark.lesson .who { color: var(--accent); }
+  .board .meta { margin-top: 6px; }
+
+  /* learning */
+  .learn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); border: 1px solid var(--line); background: var(--paper); }
+  .learn > div + div { border-left: 1px solid var(--line); }
+  @media (max-width: 860px) { .learn { grid-template-columns: 1fr; } .learn > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+  .lhead { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .lempty { padding: 16px; font-size: 14px; color: var(--ink-3); }
+  .record table { width: 100%; border-collapse: collapse; }
+  .record th { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line-soft); font-weight: 500; }
+  .record td { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); font-size: 15px; }
+  .record tr:last-child td { border-bottom: 0; }
+  .rate { display: inline-flex; align-items: center; gap: 10px; font: 500 13px "Geist Mono", monospace; }
+  .rate .bar { width: 64px; height: 6px; background: var(--line-soft); position: relative; }
+  .rate .bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .lessons ol { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; counter-reset: l; }
+  .lessons li { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
+  .lessons li:last-child { border-bottom: 0; }
+  .lessons li p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
+
+  /* ---------- feed ---------- */
+  .feedwrap { border: 1px solid var(--line); background: var(--paper); }
+  .feedhead { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .feed { height: 640px; overflow-y: auto; }
+  @media (max-width: 960px) { .feed { height: 520px; } }
+  .ev { padding: 14px 16px; border-bottom: 1px solid var(--line-soft); display: grid; grid-template-columns: 64px 1fr; gap: 12px; }
+  .ev:last-child { border-bottom: 0; }
+  .ev .t { font: 400 12px/22px "Geist Mono", monospace; color: var(--ink-3); }
+  .ev .c { min-width: 0; overflow-wrap: anywhere; }
+  .ev .who { font: 500 11px/1 "Geist Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); display: block; margin: 5px 0 6px; }
+  .ev.say .c p { margin: 0; font-size: 17px; line-height: 1.45; letter-spacing: -0.015em; }
+  .ev.note .c { color: var(--ink-2); font-size: 14px; line-height: 22px; }
+  .ev.post .c .q { display: inline-block; border: 1px solid var(--line); padding: 8px 12px; background: var(--bg); }
+  .ev.post .c .q b { font-weight: 500; }
+  .ev.post .c .q .mono { color: var(--ink-3); font-size: 12px; margin-right: 6px; }
+  .ev.mark { background: var(--bg); }
+  .ev.mark .c { font: 500 12px/22px "Geist Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+  .ev.mark.death .c { color: var(--red); }
+  .ev.mark.save .c { color: var(--accent); }
+  .ev.working .c { font: 500 12px/22px "Geist Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+  .shimmer { background: linear-gradient(90deg, var(--ink-3) 0 40%, var(--ink) 50%, var(--ink-3) 60% 100%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: sh 1.8s linear infinite; }
+  @keyframes sh { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+  @media (max-width: 520px) { .ev { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* tool call cell */
+  details.call { border: 1px solid var(--line); }
+  details.call[open] { border-color: var(--accent); }
+  details.call > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  details.call > summary::-webkit-details-marker { display: none; }
+  .key { width: 18px; height: 18px; display: grid; place-items: center; font: 500 11px "Geist Mono", monospace; background: var(--invert-bg); color: var(--invert-ink); flex: none; }
+  details.call[open] .key { background: var(--accent); color: var(--accent-ink); }
+  .fn { font: 400 15px "Geist Mono", monospace; letter-spacing: -0.02em; }
+  details.call[open] .fn { color: var(--accent); }
+  .verdict { margin-left: auto; font: 500 11px "Geist Mono", monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 8px; border: 1px solid var(--line); white-space: nowrap; }
+  .verdict.ok { background: var(--invert-bg); color: var(--invert-ink); border-color: var(--invert-bg); }
+  .verdict.no { color: var(--red); border-color: currentColor; }
+  .callsub { padding: 0 12px 10px 40px; margin-top: -6px; font-size: 13px; color: var(--ink-2); }
+  .callbody { border-top: 1px solid var(--line-soft); padding: 12px; display: grid; gap: 12px; }
+  .callbody .cap { display: block; margin-bottom: 6px; }
+  pre.code { margin: 0; background: var(--code); padding: 10px 12px; font: 13px/1.55 "Geist Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* ---------- board ---------- */
+  .board { border: 1px solid var(--line); background: var(--paper); }
+  .board .grouphead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .board .grouphead .n { margin-left: auto; font: 500 12px "Geist Mono", monospace; color: var(--ink-3); }
+  .board ul { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow-y: auto; }
+  .board li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); align-items: start; }
+  .board li:last-child { border-bottom: 0; }
+  .board .k { width: 18px; height: 18px; display: grid; place-items: center; font: 500 10px "Geist Mono", monospace; border: 1px solid var(--line); color: var(--ink-3); margin-top: 2px; }
+  .board .k.busy { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .board .k.paid { background: var(--invert-bg); border-color: var(--invert-bg); color: var(--invert-ink); }
+  .board .k.fail { border-color: var(--red); color: var(--red); }
+  .board .k svg.i { width: 11px; height: 11px; stroke-width: 2.5; }
+  .board .tt { font-size: 15px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .board li.closed .tt { color: var(--ink-3); }
+  .board .dd { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; margin-top: 2px; }
+  .board .rw { font: 500 13px "Geist Mono", monospace; white-space: nowrap; }
+  .board li.closed .rw { color: var(--ink-3); }
+  .board .empty { padding: 14px 16px; font-size: 13px; color: var(--ink-3); border-bottom: 1px solid var(--line-soft); }
+
+  /* ---------- graveyard ---------- */
+  .graves { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: var(--paper); }
+  .grave { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px; min-height: 140px; display: flex; flex-direction: column; gap: 10px; }
+  .grave .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .grave .life { font: 450 26px/1 "Geist", sans-serif; letter-spacing: -0.04em; }
+  .grave blockquote { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+  .grave .cp { margin-top: auto; }
+  .grave.none { grid-column: 1 / -1; min-height: 96px; color: var(--ink-3); font-size: 14px; justify-content: center; }
+  .admin { display: flex; gap: 0; margin-top: 16px; max-width: 460px; border: 1px solid var(--line); background: var(--paper); }
+  .admin input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: 14px "Geist Mono", monospace; padding: 0 12px; height: 40px; }
+  .admin .btn { height: 40px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="m3 16 5-5 4 4 3-3 6 6"/><path d="M15 9h.01"/></symbol>
+</svg>
+
+<nav class="nav">
+  <div class="in">
+    <span class="wordmark">
+      <svg class="logo-mark" viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M3 12 13 3l10 9v11H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/>
+        <rect x="9" y="14" width="8" height="2.4" fill="currentColor"/>
+        <rect x="11.6" y="18.6" width="2.8" height="4.4" fill="currentColor"/>
+      </svg>
+      Rent <span class="stamp">DUE</span>
+    </span>
+    <div class="links"><span id="lifeLabel">Life 01</span></div>
+    <div class="spacer"></div>
+    <span class="status" id="status"><span class="sq"></span><span id="statusText">Loading</span></span>
+  </div>
+</nav>
+
+<main class="page">
+  <section class="hero">
+    <h1>An AI agent that <span class="accent">pays rent</span> to stay alive.</h1>
+  </section>
+
+  <section class="row">
+    <div class="cell">
+      <span class="cap">Balance — credits</span>
+      <div class="balance" id="balance">—</div>
+      <div class="balance-sub" id="balanceSub"></div>
+      <div class="meters">
+        <div class="meter"><span class="cap">Rent</span><b id="mRent">—</b></div>
+        <div class="meter"><span class="cap" title="Average cost of one answer, charged by tokens used">Cheap brain · avg</span><b id="mCheap">—</b></div>
+        <div class="meter"><span class="cap" title="Average cost of one answer, charged by tokens used">Smart brain · avg</span><b id="mSmart">—</b></div>
+      </div>
+    </div>
+    <div class="cell chartcell gridpaper">
+      <span class="cap">Balance over time</span>
+      <div class="chart" id="chart"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="num">01 —</div>
+    <div class="sbody">
+      <h2>Post a job</h2>
+      <form class="composer" id="taskForm" autocomplete="off">
+        <input name="title" maxlength="120" placeholder="Task" required aria-label="Task">
+        <textarea name="details" maxlength="1000" placeholder="Details (optional)" aria-label="Details"></textarea>
+        <div class="bar">
+          <label class="attach" title="Attach a reference image">
+            <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <svg class="i"><use href="#i-image"/></svg><span id="attachName">Reference image</span>
+          </label>
+          <button type="button" class="unattach" id="unattach" hidden aria-label="Remove image"><svg class="i"><use href="#i-x"/></svg></button>
+          <div class="spacer"></div>
+          <label class="reward" title="Reward in credits"><input name="reward" type="number" min="1" max="50" value="15" required aria-label="Reward">CR</label>
+          <button class="btn" type="submit">Post job <svg class="i"><use href="#i-arrow"/></svg></button>
+        </div>
+      </form>
+      <div class="hint" id="formMsg"></div>
+      <div class="hint" id="budget"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="num">02 —</div>
+    <div class="sbody">
+      <h2>Activity</h2>
+      <div class="two">
+        <div class="feedwrap">
+          <div class="feedhead"><span class="cap">Events</span><span class="spacer"></span><span class="cap" id="actCount"></span></div>
+          <div class="feed" id="feed"></div>
+        </div>
+        <div class="board" id="board"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="num">03 —</div>
+    <div class="sbody">
+      <h2>Learning</h2>
+      <div class="learn">
+        <div class="record" id="record"></div>
+        <div class="lessons" id="lessons"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="num">04 —</div>
+    <div class="sbody">
+      <h2>Graveyard</h2>
+      <div class="graves" id="graves"></div>
+      <form class="admin" id="adminForm">
+        <input id="adminKey" type="password" placeholder="Admin key" aria-label="Admin key" autocomplete="off">
+        <button class="btn dark" id="revive" type="submit" disabled>Resurrect</button>
+      </form>
+      <div class="hint" id="adminMsg"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const pad = (n) => String(n).padStart(2, "0");
+const clock = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`; };
+const stripEmoji = (s) => s.replace(/^\p{Extended_Pictographic}️?\s*/u, "");
+
+try { $("adminKey").value = localStorage.getItem("rentdue.admin") || ""; } catch {}
+$("adminKey").addEventListener("input", (e) => { try { localStorage.setItem("rentdue.admin", e.target.value); } catch {} });
+
+// Re-render a block only when its data changes, so open cards and scroll position stay put.
+const last = {};
+function patch(id, key, html) {
+  if (last[id] === key) return false;
+  last[id] = key;
+  $(id).innerHTML = html;
+  return true;
+}
+
+function chart(ledger, balance) {
+  const pts = ledger.map((l) => l.balance).concat([balance]);
+  if (pts.length < 2) return `<div class="none cap">No data yet</div>`;
+  const W = 800, H = 200, max = Math.max(...pts, 1);
+  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * W, H - 12 - (v / max) * (H - 36)]);
+  // Stepped line: balances change in jumps, not curves.
+  let d = `M${xy[0][0].toFixed(1)},${xy[0][1].toFixed(1)}`;
+  for (let i = 1; i < xy.length; i++) d += ` H${xy[i][0].toFixed(1)} V${xy[i][1].toFixed(1)}`;
+  const color = balance < 15 ? "var(--red)" : "var(--accent)";
+  const [lx, ly] = xy[xy.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <path d="${d} V${H} H0 Z" fill="${color}" fill-opacity=".08"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <rect x="${lx - 5}" y="${ly - 5}" width="10" height="10" fill="${color}" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
+const ev = (cls, t, inner) => `<div class="ev ${cls}"><span class="t">${clock(t)}</span><div class="c">${inner}</div></div>`;
+
+const checks = (criteria, withResult) => `<ul class="checks">${criteria.map((c) => `<li class="${withResult ? (c.passed ? "pass" : "fail") : ""}">
+  <span class="ck">${withResult ? icon(c.passed ? "check" : "x") : ""}</span>
+  <span><b>${esc(c.name)}</b> <span class="muted">${esc(withResult ? c.note : c.check)}</span></span></li>`).join("")}</ul>`;
+
+// Reference image and the Landlord's screenshots of this attempt, side by side.
+function compare(task, d) {
+  if (!task) return "";
+  const cells = [];
+  if (task.image) cells.push(["Reference", `/api/tasks/${task.id}/image`, ""]);
+  if (d.rendered) {
+    cells.push(["Rendered · desktop", `/api/tasks/${task.id}/render/${d.attempt}/desktop`, ""]);
+    cells.push(["Rendered · phone", `/api/tasks/${task.id}/render/${d.attempt}/mobile`, "phone"]);
+  }
+  if (!cells.length) return "";
+  return `<div class="compare">${cells
+    .map(([cap, src, cls]) => `<figure class="${cls}"><span class="cap">${cap}</span><a href="${src}" target="_blank" rel="noopener"><img class="ref" src="${src}" alt="${cap} for task ${task.id}" loading="lazy"></a></figure>`)
+    .join("")}</div>`;
+}
+
+function inspectorCall(e, tasks) {
+  const d = e.data;
+  if (!d || d.kind !== "verdict") return ev("note", e.at, esc(stripEmoji(e.text)));
+  const task = tasks.find((t) => t.id === d.taskId);
+  const final = d.approved || (task && task.history && task.history.length >= 2) || (task && task.status === "rejected");
+  const label = d.approved ? `Paid +${d.reward}` : final ? "Rejected" : "Needs revision";
+  // Show the deliverable that was graded in this attempt.
+  return ev("call", e.at, `<span class="who">Inspector · attempt ${d.attempt}</span><details class="call" data-key="c-${e.at}">
+    <summary><span class="key">${pad(d.taskId)}</span><span class="fn">inspector.review()</span><span class="score">${d.passed}/${d.total}</span><span class="verdict ${d.approved ? "ok" : "no"}">${label}</span></summary>
+    <div class="callsub">${esc(d.feedback)}</div>
+    <div class="callbody">
+      <div><span class="cap">Checklist</span>${checks(d.criteria, true)}</div>
+      ${compare(task, d)}
+      ${d.rendered?.errors?.length ? `<div><span class="cap">Page errors</span><pre class="code">${esc(d.rendered.errors.join("\n"))}</pre></div>` : ""}
+      ${task?.deliverable && d.attempt === task.attempts ? `<details class="mini" data-key="d-${e.at}"><summary class="cap">Deliverable${d.rendered ? ` · <a href="/api/tasks/${task.id}/page" target="_blank" rel="noopener">Open page ↗</a>` : ""}</summary><pre class="code">${esc(task.deliverable)}</pre></details>` : ""}
+    </div>
+  </details>`);
+}
+
+function entry(e, tasks) {
+  if (e.who === "inspector") return inspectorCall(e, tasks);
+  if (e.data?.kind === "lesson") return ev("mark lesson", e.at, `<span class="who">Lesson · ${esc(e.data.category)}</span>${esc(e.data.text)}`);
+  if (e.who === "landlord") {
+    const m = e.text.match(/^📌 New task #(\d+): "(.*)" for (\d+) credits\.$/);
+    if (m) {
+      const d = e.data || {};
+      return ev("post", e.at, `<span class="who">Task posted${d.category ? ` · ${esc(d.category)}` : ""}</span>
+        <span class="q"><span class="mono">#${pad(m[1])}</span><b>${esc(m[2])}</b> <span class="mono">· ${m[3]} CR</span>${d.hasImage ? ` <span class="mono">· image</span>` : ""}</span>
+        ${d.criteria ? `<details class="mini" data-key="p-${e.at}"><summary class="cap">Checklist · ${d.criteria.length} items</summary>${checks(d.criteria, false)}</details>` : ""}`);
+    }
+    if (e.text.startsWith("💀")) return ev("mark death", e.at, esc(stripEmoji(e.text)));
+    if (e.text.startsWith("⚡")) return ev("mark save", e.at, esc(stripEmoji(e.text)));
+    return ev("note", e.at, esc(stripEmoji(e.text)));
+  }
+  if (e.text.startsWith("💾")) return ev("mark save", e.at, esc(stripEmoji(e.text)));
+  if (/^(🛠️|😴|🤕|🔁)/u.test(e.text) || e.text.startsWith("Letting #")) return ev("note", e.at, esc(stripEmoji(e.text)));
+  const lastWords = e.text.startsWith("🪦");
+  return ev("say", e.at, `<span class="who">${lastWords ? "Last words" : "Agent"}</span><p>${esc(stripEmoji(e.text).replace(/^Last words:\s*/, ""))}</p>`);
+}
+
+function renderFeed(s) {
+  const el = $("feed");
+  const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  const entries = s.diary.slice().reverse();
+  const open = new Set([...el.querySelectorAll("details[open]")].map((d) => d.dataset.key));
+  const html = entries.length
+    ? entries.map((e) => entry(e, s.tasks)).join("") + (s.status === "awake" ? ev("working", Date.now(), `<span class="shimmer">Working</span>`) : "")
+    : `<div class="ev note"><span class="t">--:--:--</span><div class="c">No activity yet.</div></div>`;
+  const key = JSON.stringify([entries.length, entries.length && entries[entries.length - 1].at, s.status]);
+  if (patch("feed", key, html)) {
+    el.querySelectorAll("details").forEach((d) => { if (open.has(d.dataset.key)) d.open = true; });
+    if (nearBottom) el.scrollTop = el.scrollHeight;
+  }
+  $("actCount").textContent = entries.length ? String(entries.length) : "";
+}
+
+const ACTIVE = ["preparing", "open", "working", "inspecting", "needs-revision", "revising"];
+const STATUS_NOTE = { preparing: "Writing checklist", working: "In progress", revising: "Revising", inspecting: "Under review", "needs-revision": "Rejected, deciding on a retry" };
+
+function li(t) {
+  const k = { paid: ["paid", icon("check")], rejected: ["fail", icon("x")], declined: ["fail", icon("x")], failed: ["fail", icon("x")],
+    working: ["busy", pad(t.id)], revising: ["busy", pad(t.id)], inspecting: ["busy", pad(t.id)], "needs-revision": ["fail", pad(t.id)] }[t.status] || ["", pad(t.id)];
+  const closed = ["paid", "rejected", "declined", "failed"].includes(t.status);
+  const note = STATUS_NOTE[t.status] || (t.verdict ? `${t.verdict.passed}/${t.verdict.total} checks — ${t.verdict.feedback}` : t.declineReason ? `Passed: ${t.declineReason}` : t.failReason ? `Failed: ${t.failReason}` : t.details);
+  const meta = [t.category, t.brain && `${t.brain} brain`, t.attempts > 1 && `${t.attempts} attempts`, t.image && "image"].filter(Boolean).join(" · ");
+  return `<li class="${closed ? "closed" : ""}"><span class="k ${k[0]}">${k[1]}</span><div><div class="tt">${esc(t.title)}</div>${note ? `<div class="dd">${esc(note)}</div>` : ""}${meta ? `<div class="cap meta">${esc(meta)}</div>` : ""}</div><span class="rw">${t.status === "paid" ? "+" : ""}${t.reward} CR</span></li>`;
+}
+
+function renderLearning(s) {
+  const rec = s.trackRecord || {};
+  const cats = Object.keys(rec);
+  const cell = (x) => x.tries ? `<span class="rate"><span class="bar"><i style="width:${(x.passes / x.tries) * 100}%"></i></span>${x.passes}/${x.tries}</span>` : `<span class="muted">—</span>`;
+  patch("record", JSON.stringify(rec), `<div class="lhead"><span class="cap">Pass rate by brain</span></div>` + (cats.length
+    ? `<table><thead><tr><th class="cap">Category</th><th class="cap">Cheap</th><th class="cap">Smart</th></tr></thead><tbody>${cats.map((c) => `<tr><td>${esc(c)}</td><td>${cell(rec[c].cheap)}</td><td>${cell(rec[c].smart)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="lempty">No finished tasks yet.</div>`));
+  patch("lessons", JSON.stringify(s.lessons.map((l) => l.at)), `<div class="lhead"><span class="cap">Lessons it wrote itself</span><span class="spacer"></span><span class="cap">${s.lessons.length || ""}</span></div>` + (s.lessons.length
+    ? `<ol>${s.lessons.map((l) => `<li><span class="cap">${esc(l.category)}${l.taskId ? ` · from #${pad(l.taskId)}` : ""}</span><p>${esc(l.text)}</p></li>`).join("")}</ol>`
+    : `<div class="lempty">No lessons yet. They come from failed checks.</div>`));
+}
+
+function renderBoard(s) {
+  const active = s.tasks.filter((t) => ACTIVE.includes(t.status));
+  const done = s.tasks.filter((t) => !ACTIVE.includes(t.status));
+  const group = (label, items) => `<div class="grouphead"><span class="cap">${label}</span><span class="n">${pad(items.length)}</span></div>
+    ${items.length ? `<ul>${items.map(li).join("")}</ul>` : `<div class="empty">Nothing here.</div>`}`;
+  patch("board", JSON.stringify(s.tasks.map((t) => [t.id, t.status, t.attempts])), group("Open", active) + group("Done", done));
+}
+
+function renderGraves(s) {
+  patch("graves", JSON.stringify(s.graveyard.map((g) => [g.life, g.lastWords]).concat([Math.floor(Date.now() / 60000)])),
+    s.graveyard.length
+      ? s.graveyard.map((g) => `<div class="grave">
+          <div class="top"><span class="life">Life ${pad(g.life)}</span><span class="cap">${ago(g.diedAt)}</span></div>
+          <blockquote>“${esc(g.lastWords || "…")}”</blockquote>
+          ${g.checkpoint ? `<span class="cap cp">Checkpoint ${esc(g.checkpoint)}</span>` : `<span class="cap cp">No checkpoint</span>`}
+        </div>`).join("")
+      : `<div class="grave none">No deaths yet.</div>`);
+}
+
+const STATUS = { awake: "Awake", asleep: "Asleep", dead: "Dead" };
+
+function render(s) {
+  $("status").className = `status ${s.status}`;
+  $("statusText").textContent = STATUS[s.status];
+  $("lifeLabel").textContent = `Life ${pad(s.life)}`;
+  $("balance").className = `balance ${s.balance < 15 ? "low" : ""}`;
+  $("balance").textContent = s.balance.toFixed(1);
+  const dollars = `$${(s.balance / 100).toFixed(2)} · 1 CR = 1¢ of Claude usage`;
+  $("balanceSub").textContent = s.status === "dead" ? "Out of credits" : s.balance < 15 ? `Low balance · ${dollars}` : dollars;
+  $("mRent").textContent = `${s.rentPerMin} CR/min`;
+  $("mCheap").textContent = `${s.brainEstimate.cheap} CR`;
+  $("mSmart").textContent = `${s.brainEstimate.smart} CR`;
+  patch("chart", JSON.stringify([s.ledger.length, s.ledger[s.ledger.length - 1]?.at, s.balance]), chart(s.ledger, s.balance));
+  $("revive").disabled = s.status !== "dead";
+  renderFeed(s);
+  renderBoard(s);
+  const usd = (c) => `$${(c / 100).toFixed(2)}`;
+  const sp = s.spend;
+  $("budget").className = `hint ${s.boardClosed ? "err" : ""}`;
+  $("budget").textContent = s.boardClosed || (sp ? `Claude spend today: ${usd(sp.house + sp.agent)} of ${usd(sp.budget)} (agent ${usd(sp.agent)}, checklists and inspections ${usd(sp.house)}).` : "");
+  $("taskForm").querySelector("button[type=submit]").disabled = !!s.boardClosed;
+  renderLearning(s);
+  renderGraves(s);
+}
+
+async function refresh() {
+  try { render(await (await fetch("/api/state")).json()); } catch {}
+}
+setInterval(refresh, 1000);
+refresh();
+
+const fileInput = $("taskForm").image;
+function showAttachment() {
+  const f = fileInput.files[0];
+  $("attachName").textContent = f ? f.name : "Reference image";
+  $("unattach").hidden = !f;
+}
+fileInput.addEventListener("change", () => {
+  const f = fileInput.files[0];
+  if (f && f.size > 2_500_000) {
+    $("formMsg").className = "hint err";
+    $("formMsg").textContent = "Image must be under 2.5 MB.";
+    fileInput.value = "";
+  }
+  showAttachment();
+});
+$("unattach").addEventListener("click", () => { fileInput.value = ""; showAttachment(); });
+
+const toBase64 = (file) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(",")[1]);
+  r.onerror = reject;
+  r.readAsDataURL(file);
+});
+
+$("taskForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const file = fileInput.files[0];
+  const body = { title: f.get("title"), details: f.get("details"), reward: Number(f.get("reward")) };
+  if (file) body.image = { mediaType: file.type, data: await toBase64(file) };
+  $("formMsg").className = "hint";
+  $("formMsg").textContent = "Posting…";
+  const r = await fetch("/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({ error: "Upload failed." }));
+  $("formMsg").className = r.ok ? "hint" : "hint err";
+  $("formMsg").textContent = r.ok ? `Posted #${pad(data.id)}. Writing its checklist.` : data.error;
+  if (r.ok) { e.target.reset(); showAttachment(); }
+  refresh();
+});
+$("taskForm").title.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("taskForm").requestSubmit(); } });
+
+$("adminForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch("/api/revive", { method: "POST", headers: { "x-admin-key": $("adminKey").value } });
+  const data = await r.json();
+  $("adminMsg").className = r.ok ? "hint" : "hint err";
+  $("adminMsg").textContent = r.ok ? "Resurrected." : data.error;
+  refresh();
+});
+</script>
+</body>
+</html>

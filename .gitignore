@@ -1,0 +1,4 @@
+node_modules/
+landlord/data/
+agent/data/
+.env
